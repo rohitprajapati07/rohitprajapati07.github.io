@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Royal Family Restaurant & Dhaba Billing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="menu-data.js"></script>
+  <script defer src="vendor/qrcode.min.js"></script>
+  <script defer src="vendor/xlsx.full.min.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-theme="light">
+  <div class="ambient ambient-top"></div>
+  <div class="ambient ambient-bottom"></div>
+
+  <div class="login-modal" id="loginModal">
+    <div class="login-card">
+      <img class="login-logo" src="assets/logo.png" alt="Royal Family Restaurant & Dhaba logo">
+      <h1>Royal Family Restaurant & Dhaba</h1>
+      <p class="login-copy">Choose access and enter the PIN to continue.</p>
+
+      <label>
+        Login Role
+        <select id="loginRole">
+          <option value="admin">Super User</option>
+          <option value="billing">Billing User</option>
+        </select>
+      </label>
+
+      <label>
+        PIN
+        <input id="loginPin" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN">
+      </label>
+
+      <button class="primary-button full-width" id="loginButton" type="button">Enter Billing App</button>
+      <p class="login-error" id="loginError"></p>
+      <p class="helper-note">Default PINs: Super User 1234 | Billing User 1111</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <img class="brand-logo" src="assets/logo.png" alt="Royal Family Restaurant & Dhaba logo">
+        <div class="brand-copy">
+          <h1>Royal Family Restaurant & Dhaba</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="user-chip" id="currentUserChip">Signed Out</span>
+        <button class="ghost-button" id="themeToggle" type="button" aria-label="Toggle dark and light mode">
+          Dark Mode
+        </button>
+        <button class="primary-button" id="switchUserButton" type="button">Log Off</button>
+      </div>
+    </header>
+
+    <nav class="page-nav" id="pageNav" aria-label="Billing pages">
+      <button class="nav-button is-active" data-page="billing" type="button">Billing</button>
+      <button class="nav-button admin-only" data-page="menu" type="button">Menu</button>
+      <button class="nav-button admin-only" data-page="history" type="button">Saved Bills</button>
+      <button class="nav-button admin-only" data-page="settings" type="button">Settings</button>
+    </nav>
+
+    <main class="page-stack">
+      <section class="page-panel is-active" id="billingPage" data-page="billing">
+        <div class="page-heading">
+          <div>
+            <p class="section-kicker">Billing Counter</p>
+            <h2>Live table billing</h2>
+          </div>
+          <p class="panel-note" id="currentBillBadge">Create or open a table to begin.</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card warm">
+            <span>Today's Bills</span>
+            <strong id="todayBillsCount">0</strong>
+          </div>
+          <div class="stat-card accent">
+            <span>Today's Sales</span>
+            <strong id="todaySalesAmount">Rs. 0.00</strong>
+          </div>
+          <div class="stat-card soft">
+            <span>Paid Collected</span>
+            <strong id="todayPaidAmount">Rs. 0.00</strong>
+          </div>
+          <div class="stat-card soft">
+            <span>Outstanding Bills</span>
+            <strong id="todayPendingCount">0</strong>
+          </div>
+          <div class="stat-card soft">
+            <span>Open Tables</span>
+            <strong id="openTablesCount">0</strong>
+          </div>
+        </div>
+
+        <div class="workspace-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="section-kicker">Table Workspace</p>
+              <h3>Static table slots for open, closed, and reusable billing</h3>
+            </div>
+            <div class="panel-heading-actions">
+              <p class="panel-note" id="workspaceCountBadge">0 tables created</p>
+              <button class="ghost-button" id="openBlankTableButton" type="button">Open Blank Table</button>
+            </div>
+          </div>
+
+          <div class="workspace-create-grid">
+            <label>
+              Starting Table No.
+              <input id="createTableNumber" type="text" placeholder="e.g. 5">
+            </label>
+
+            <label>
+              Open How Many Tables
+              <input id="createTableCount" type="number" min="1" step="1" value="1">
+            </label>
+
+            <label>
+              Booking / Customer Name
+              <input id="createCustomerName" type="text" placeholder="Optional">
+            </label>
+
+            <button class="primary-button full-width" id="createTableOrdersButton" type="button">Open Table Orders</button>
+          </div>
+
+          <div class="open-orders-list" id="openTablesList"></div>
+        </div>
+
+        <div class="billing-layout">
+          <div class="panel-section">
+            <div class="panel-heading compact">
+              <div>
+                <p class="section-kicker">Billing Form</p>
+                <h3>Current table details</h3>
+              </div>
+              <p class="panel-note" id="editingBillLabel">New live bill</p>
+            </div>
+
+            <div class="form-grid">
+              <label>
+                Customer / Booking Name
+                <input id="customerName" type="text" placeholder="Walk-in customer">
+              </label>
+
+              <label>
+                Table Number
+                <input id="tableNumber" type="text" placeholder="e.g. 6">
+              </label>
+
+              <label>
+                Mobile Number
+                <input id="mobileNumber" type="tel" placeholder="Optional">
+              </label>
+
+              <label>
+                Bill Number
+                <input id="billNumber" type="text" readonly>
+              </label>
+
+              <label>
+                Order Opened At
+                <input id="billDateTime" type="text" readonly>
+              </label>
+
+              <label>
+                Payment Mode
+                <select id="paymentMode">
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card</option>
+                  <option value="Credit">Credit</option>
+                </select>
+              </label>
+
+              <label>
+                Payment Status
+                <select id="paymentStatus">
+                  <option value="Paid">Paid</option>
+                  <option value="Unpaid">Unpaid</option>
+                  <option value="Credit">Credit</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="info-strip">
+              <span>Current UPI ID: <strong id="activeUpiIdLabel">saurabhsoni754@oksbi</strong></span>
+              <span>Use item numbers for fast counter billing.</span>
+            </div>
+
+            <div class="sub-panel" id="itemSelectionPanel">
+              <div class="sub-panel-head">
+                <div>
+                  <h3>Add table items</h3>
+                  <p>Click Work On Table to jump here and keep adding items to the selected table.</p>
+                </div>
+              </div>
+
+              <div class="item-picker-grid">
+                <label>
+                  Item Number
+                  <input id="itemNumberSearch" type="number" min="1" step="1" placeholder="e.g. 12">
+                </label>
+
+                <label>
+                  Search Menu Item
+                  <input id="itemSearch" type="search" placeholder="Search by item number, dish, or category">
+                </label>
+
+                <label>
+                  Item Selection
+                  <select id="itemSelect"></select>
+                </label>
+
+                <label>
+                  Portion / Size
+                  <select id="itemSize"></select>
+                </label>
+
+                <label>
+                  Quantity
+                  <input id="itemQuantity" type="number" min="1" step="1" value="1">
+                </label>
+
+                <button class="primary-button full-width" id="addItemButton" type="button">Add Item</button>
+              </div>
+            </div>
+
+            <div class="table-card">
+              <div class="table-head">
+                <h3>Current Table Items</h3>
+                <span id="itemCountLabel">0 items</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>No.</th>
+                      <th>Item Name</th>
+                      <th>Rate</th>
+                      <th>Qty</th>
+                      <th>Amount</th>
+                      <th>Delete</th>
+                    </tr>
+                  </thead>
+                  <tbody id="billItemsTable"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="totals-grid">
+              <label>
+                Discount Type
+                <select id="discountType">
+                  <option value="flat">Flat (INR)</option>
+                  <option value="percentage">Percentage (%)</option>
+                </select>
+              </label>
+
+              <label>
+                Discount Value
+                <input id="discountValue" type="number" min="0" step="0.01" value="0">
+              </label>
+
+              <label>
+                GST Percentage
+                <input id="gstPercentage" type="number" min="0" step="0.01" value="5">
+              </label>
+
+              <label>
+                Service Charge %
+                <input id="serviceChargePercentage" type="number" min="0" step="0.01" value="0">
+              </label>
+            </div>
+
+            <div class="action-strip">
+              <button class="primary-button" id="saveOrderButton" type="button">Save Table</button>
+              <button class="secondary-button button-like" id="finalizeBillButton" type="button">Generate Final Bill</button>
+              <button class="secondary-button button-like" id="sendWhatsAppButton" type="button">Send WhatsApp</button>
+              <button class="secondary-button button-like" id="printBillButton" type="button">Print Bill</button>
+              <button class="secondary-button button-like" id="downloadPdfButton" type="button">Download PDF</button>
+              <button class="ghost-button" id="clearTableButton" type="button">Close Table</button>
+            </div>
+
+            <p class="status-message" id="statusMessage">Ready for the next order.</p>
+          </div>
+
+          <aside class="receipt-panel">
+            <div class="receipt-shell" id="receiptPreview"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page-panel admin-only" id="menuPage" data-page="menu">
+        <div class="page-heading">
+          <div>
+            <p class="section-kicker">Menu Management</p>
+            <h2>Add, edit, and organize menu items</h2>
+          </div>
+          <p class="panel-note" id="menuCountBadge">0 items in menu</p>
+        </div>
+
+        <div class="management-layout">
+          <div class="panel-section">
+            <form class="menu-form" id="menuForm">
+              <input id="editingMenuId" type="hidden">
+
+              <label>
+                Item Number
+                <input id="menuItemNumber" type="number" min="1" step="1" required>
+              </label>
+
+              <label>
+                Food Item
+                <input id="menuItemName" type="text" placeholder="e.g. Paneer Lababdar" required>
+              </label>
+
+              <label>
+                Item Category
+                <input id="menuCategory" type="text" list="menuCategoryOptions" placeholder="e.g. Main Course" required>
+                <datalist id="menuCategoryOptions"></datalist>
+              </label>
+
+              <label>
+                Pricing Style
+                <select id="menuPricingMode">
+                  <option value="single">Single Price</option>
+                  <option value="dual">Half / Full Price</option>
+                </select>
+              </label>
+
+              <label id="singlePriceField">
+                Item Price
+                <input id="menuSinglePrice" type="number" min="0" step="0.01" placeholder="Rs. 0.00">
+              </label>
+
+              <label class="dual-price-field hidden" id="halfPriceField">
+                Half Price
+                <input id="menuHalfPrice" type="number" min="0" step="0.01" placeholder="Rs. 0.00">
+              </label>
+
+              <label class="dual-price-field hidden" id="fullPriceField">
+                Full Price
+                <input id="menuFullPrice" type="number" min="0" step="0.01" placeholder="Rs. 0.00">
+              </label>
+
+              <div class="menu-form-actions">
+                <button class="primary-button" type="submit">Save Menu Item</button>
+                <button class="ghost-button" id="cancelEditButton" type="button">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-section">
+            <div class="table-head">
+              <h3>Stored Menu</h3>
+              <label class="search-inline">
+                <span>Search Menu</span>
+                <input id="menuManagerSearch" type="search" placeholder="Search number, name, or category">
+              </label>
+            </div>
+
+            <div class="table-wrap tall">
+              <table>
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Edit</th>
+                    <th>Delete</th>
+                  </tr>
+                </thead>
+                <tbody id="menuItemsTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-panel admin-only" id="historyPage" data-page="history">
+        <div class="page-heading">
+          <div>
+            <p class="section-kicker">Saved Bills</p>
+            <h2>History, reprint, and payment follow-up</h2>
+          </div>
+          <p class="panel-note" id="historyCountBadge">0 saved bills</p>
+        </div>
+
+        <div class="history-analytics">
+          <div class="panel-section">
+            <div class="table-head">
+              <h3>Sales Review Controls</h3>
+              <button class="secondary-button button-like" id="exportDayExcelButton" type="button">Export Selected Day To Excel</button>
+            </div>
+
+            <div class="history-review-grid">
+              <label>
+                Review Day
+                <input id="salesDayInput" type="date">
+              </label>
+
+              <label>
+                Review Month
+                <input id="salesMonthInput" type="month">
+              </label>
+            </div>
+          </div>
+
+          <div class="summary-panels">
+            <div class="panel-section">
+              <div class="table-head">
+                <h3>Selected Day Summary</h3>
+                <span class="panel-note" id="selectedDayLabel">Today</span>
+              </div>
+
+              <div class="summary-kpi-grid">
+                <div class="summary-kpi">
+                  <span>Day Bills</span>
+                  <strong id="dayBillsCount">0</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Day Sales</span>
+                  <strong id="daySalesTotal">Rs. 0.00</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Paid Collected</span>
+                  <strong id="dayPaidTotal">Rs. 0.00</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Outstanding Bills</span>
+                  <strong id="dayUnpaidCount">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="table-head">
+                <h3>Selected Month Summary</h3>
+                <span class="panel-note" id="selectedMonthLabel">This month</span>
+              </div>
+
+              <div class="summary-kpi-grid">
+                <div class="summary-kpi">
+                  <span>Month Bills</span>
+                  <strong id="monthBillsCount">0</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Month Sales</span>
+                  <strong id="monthSalesTotal">Rs. 0.00</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Paid Collected</span>
+                  <strong id="monthPaidTotal">Rs. 0.00</strong>
+                </div>
+                <div class="summary-kpi">
+                  <span>Outstanding Bills</span>
+                  <strong id="monthUnpaidCount">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-registers">
+            <div class="panel-section">
+              <div class="table-head">
+                <h3>Day Wise Sales Register</h3>
+                <span class="panel-note">Automatic from saved bills</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Bills</th>
+                      <th>Paid</th>
+                      <th>Outstanding</th>
+                      <th>Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailySalesTable"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="table-head">
+                <h3>Month Wise Sales Register</h3>
+                <span class="panel-note">Automatic from saved bills</span>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Bills</th>
+                      <th>Paid</th>
+                      <th>Outstanding</th>
+                      <th>Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthlySalesTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-toolbar">
+          <label class="search-inline">
+            <span>Search Bills</span>
+            <input id="historySearch" type="search" placeholder="Bill no., table, customer, or mobile">
+          </label>
+
+          <label>
+            Payment Filter
+            <select id="historyStatusFilter">
+              <option value="all">All</option>
+              <option value="Paid">Paid</option>
+              <option value="Unpaid">Unpaid</option>
+              <option value="Credit">Credit</option>
+              <option value="outstanding">Outstanding</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-wrap tall">
+          <table>
+            <thead>
+              <tr>
+                <th>Bill No.</th>
+                <th>Table</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page-panel admin-only" id="settingsPage" data-page="settings">
+        <div class="page-heading">
+          <div>
+            <p class="section-kicker">Admin Settings</p>
+            <h2>UPI, users, backup, and restore</h2>
+          </div>
+          <p class="panel-note">Super User only</p>
+        </div>
+
+        <div class="settings-grid">
+          <div class="panel-section">
+            <div class="settings-card-head">
+              <h3>UPI, QR, and WhatsApp</h3>
+              <p>Every active bill generates a UPI QR using the current total amount, and paid bills can open WhatsApp with a prepared message.</p>
+            </div>
+
+            <label>
+              UPI ID
+              <input id="settingsUpiId" type="text" placeholder="e.g. saurabhsoni754@oksbi">
+            </label>
+
+            <label>
+              Payee Name
+              <input id="settingsUpiName" type="text" placeholder="Restaurant account name">
+            </label>
+
+            <label>
+              Public Website URL
+              <input id="settingsPublicBaseUrl" type="url" placeholder="https://your-domain.com/">
+            </label>
+
+            <label>
+              Default Customer Country Code
+              <input id="settingsDefaultCountryCode" type="text" inputmode="numeric" maxlength="4" placeholder="91">
+            </label>
+
+            <label class="checkbox-row">
+              <input id="settingsAutoWhatsAppPaid" type="checkbox">
+              <span>Auto-open WhatsApp after a Paid final bill</span>
+            </label>
+
+            <button class="primary-button" id="saveUpiSettingsButton" type="button">Save Payment & WhatsApp Settings</button>
+            <p class="helper-note">Browser mode can auto-open WhatsApp with amount and bill link. Fully automatic background sending or image attachment needs the official WhatsApp Business API with a backend.</p>
+          </div>
+
+          <div class="panel-section">
+            <div class="settings-card-head">
+              <h3>User Access</h3>
+              <p>Billing User can only generate bills. Super User can manage menu, history, settings, backup, and delete actions.</p>
+            </div>
+
+            <label>
+              Super User PIN
+              <input id="adminPin" type="password" inputmode="numeric" maxlength="8">
+            </label>
+
+            <label>
+              Billing User PIN
+              <input id="billingPin" type="password" inputmode="numeric" maxlength="8">
+            </label>
+
+            <button class="primary-button" id="saveAccessButton" type="button">Save Access PINs</button>
+          </div>
+
+          <div class="panel-section">
+            <div class="settings-card-head">
+              <h3>Backup & Restore</h3>
+              <p>Download a full backup of menu items, bills, open tables, counters, and settings, then restore it any time.</p>
+            </div>
+
+            <button class="secondary-button button-like" id="backupButton" type="button">Download Backup</button>
+
+            <label>
+              Restore Backup File
+              <input id="restoreFileInput" type="file" accept=".json,application/json">
+            </label>
+
+            <button class="primary-button" id="restoreButton" type="button">Restore Backup</button>
+
+            <p class="helper-note">This is local-browser storage. Keep a backup file safely if you want to move the data to another device.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

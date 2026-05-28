@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Royal Family Restaurant & Dhaba Bill</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6efe3;
+      --surface: #fffaf2;
+      --surface-strong: #ffffff;
+      --border: rgba(99, 53, 20, 0.14);
+      --text: #2f1a0d;
+      --muted: #715443;
+      --heading: #1f1008;
+      --accent: #a23f16;
+      --accent-soft: rgba(162, 63, 22, 0.12);
+      --gold-soft: rgba(229, 178, 74, 0.18);
+      --shadow: 0 20px 50px rgba(66, 31, 8, 0.12);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Gill Sans", "Trebuchet MS", Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(229, 178, 74, 0.22), transparent 26%),
+        radial-gradient(circle at bottom right, rgba(162, 63, 22, 0.2), transparent 22%),
+        var(--bg);
+      padding: 1rem;
+    }
+
+    .shell {
+      width: min(960px, 100%);
+      margin: 0 auto;
+    }
+
+    .card {
+      background: rgba(255, 250, 242, 0.95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 1.2rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .receipt-head,
+    .meta-row,
+    .total-row,
+    .payment-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .receipt-head {
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      object-fit: cover;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      color: var(--heading);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .table-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      color: var(--heading);
+    }
+
+    .table-icon {
+      width: 1.9rem;
+      height: 1.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(229, 178, 74, 0.25), rgba(162, 63, 22, 0.18));
+      color: var(--accent);
+    }
+
+    .table-icon svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      gap: 0.8rem;
+      margin-top: 1rem;
+    }
+
+    .items-wrap {
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: auto;
+      background: var(--surface-strong);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+    }
+
+    th,
+    td {
+      padding: 0.82rem 0.76rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--gold-soft);
+      color: var(--heading);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .item-code {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 0.2rem 0.55rem;
+      background: var(--gold-soft);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .totals {
+      display: grid;
+      gap: 0.45rem;
+      margin-top: 1rem;
+    }
+
+    .grand {
+      margin-top: 0.35rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--border);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .payment-row,
+    .meta-row {
+      color: var(--muted);
+    }
+
+    .qr-card {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .qr-wrap {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 1rem;
+      align-items: center;
+      margin-top: 0.9rem;
+    }
+
+    .qr-box {
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      background: #fff;
+      padding: 0.8rem;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .qr-copy {
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0.85rem 1.15rem;
+      border-radius: 999px;
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .button.primary {
+      background: linear-gradient(135deg, #a23f16 0%, #7d2d12 100%);
+      color: #fff6ef;
+    }
+
+    .button.secondary {
+      background: var(--gold-soft);
+      color: var(--heading);
+      border: 1px solid rgba(229, 178, 74, 0.28);
+    }
+
+    .empty-state {
+      padding: 2rem 1rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 0.75rem;
+      }
+
+      .qr-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      table {
+        min-width: 560px;
+      }
+    }
+  </style>
+  <script defer src="vendor/qrcode.min.js"></script>
+  <script defer src="shared-bill.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <div class="card" id="sharedBillRoot">
+      <div class="empty-state">Loading shared bill...</div>
+    </div>
+  </div>
+</body>
+</html>
